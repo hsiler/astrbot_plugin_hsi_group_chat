@@ -1,0 +1,10 @@
+name: astrbot_plugin_hsi_group_chat
+display_name: Hsi 群聊增强
+desc: 群聊读空气、概率节奏控制、内置智能分段、主动群聊与热榜冲浪、私聊陪伴、通用 OpenAI 兼容语音模式与群友别名管理，附独立 Web 控制台。
+author: Hsiler
+version: 1.0.0
+repo: https://github.com/hsiler/astrbot_plugin_hsi_group_chat
+astrbot_version: ">=4.24.0"
+views:
+  - name: console
+    title: Hsi 群聊增强

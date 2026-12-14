@@ -1,0 +1,1384 @@
+{
+  "general": {
+    "type": "object",
+    "description": "通用",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用群聊增强",
+        "default": true
+      },
+      "livingmemory_enabled": {
+        "type": "bool",
+        "description": "启用 LivingMemory 记忆联动",
+        "default": true
+      },
+      "livingmemory_timing": {
+        "type": "string",
+        "description": "记忆植入时机",
+        "hint": "post_decision=仅回复阶段保留 LivingMemory 原生注入（省 Token）；pre_decision=决策 AI 也参考精简记忆",
+        "default": "post_decision",
+        "options": ["post_decision", "pre_decision"]
+      },
+      "livingmemory_top_k": {
+        "type": "int",
+        "description": "LivingMemory 决策召回条数",
+        "default": 4
+      },
+      "group_allowlist": {
+        "type": "list",
+        "description": "群白名单，空表示全部群",
+        "default": []
+      },
+      "reply_context_limit": {
+        "type": "int",
+        "description": "回复上下文条数",
+        "default": 20
+      },
+      "cache_limit": {
+        "type": "int",
+        "description": "每群未回复缓存条数上限",
+        "hint": "建议不小于回复上下文条数。实际缓存上限取两者中的较大值。",
+        "default": 80
+      },
+      "cache_ttl": {
+        "type": "int",
+        "description": "未回复缓存有效秒数",
+        "default": 1800
+      }
+    }
+  },
+  "rhythm": {
+    "type": "object",
+    "description": "读空气与节奏",
+    "items": {
+      "decision_provider_id": {
+        "type": "string",
+        "description": "决策 Provider ID，留空使用会话 Provider",
+        "default": ""
+      },
+      "decision_bias": {
+        "type": "string",
+        "description": "决策倾向",
+        "default": "balanced",
+        "options": [
+          "aggressive",
+          "balanced",
+          "cautious"
+        ]
+      },
+      "decision_context_limit": {
+        "type": "int",
+        "description": "决策上下文条数",
+        "default": 10
+      },
+      "decision_timeout": {
+        "type": "float",
+        "description": "决策超时（秒）",
+        "default": 12.0
+      },
+      "base_probability": {
+        "type": "float",
+        "description": "基础概率",
+        "default": 0.12
+      },
+      "after_reply_probability": {
+        "type": "float",
+        "description": "回复后概率",
+        "default": 0.4
+      },
+      "after_reply_minutes": {
+        "type": "float",
+        "description": "回复后满额维持时间（分钟）",
+        "hint": "回复后在这段时间内保持满额回复后概率不变（0=无满额期）。",
+        "default": 10.0
+      },
+      "after_reply_decay_minutes": {
+        "type": "float",
+        "description": "维持后平滑衰减时间（分钟）",
+        "hint": "满额维持时间结束后，从回复后概率线性平滑衰减回基础概率的时长（0=维持期结束立刻归零）；总时间一到剩余轮数自动失效。",
+        "default": 20.0
+      },
+      "after_reply_turns": {
+        "type": "int",
+        "description": "回复后提升轮数上限",
+        "hint": "在维持时间段内最多生效的轮数上限（0=关闭）；以维持时间为主，时间一到剩余轮数自动失效。",
+        "default": 3
+      },
+      "quality_enabled": {
+        "type": "bool",
+        "description": "启用消息质量评分",
+        "default": true
+      },
+      "question_boost": {
+        "type": "float",
+        "description": "疑问句加分",
+        "default": 0.06
+      },
+      "water_penalty": {
+        "type": "float",
+        "description": "水聊扣分",
+        "default": 0.1
+      },
+      "content_boost": {
+        "type": "float",
+        "description": "有实质内容加分",
+        "hint": "非水聊且有效字数达到门槛时额外加分，让正常聊天更容易进入读空气判定。",
+        "default": 0.04
+      },
+      "content_min_chars": {
+        "type": "int",
+        "description": "实质内容最少有效字数",
+        "default": 6
+      },
+      "idle_boost": {
+        "type": "float",
+        "description": "久未发言回暖加分",
+        "hint": "Bot 在该群超过设定分钟数未发言时，小幅提高进入读空气的概率，避免整下午隐身。",
+        "default": 0.05
+      },
+      "idle_boost_minutes": {
+        "type": "float",
+        "description": "久未发言回暖阈值（分钟，0=禁用）",
+        "default": 30.0
+      },
+      "water_words": {
+        "type": "list",
+        "description": "水词",
+        "default": [
+          "嗯",
+          "哦",
+          "哈",
+          "哈哈",
+          "确实",
+          "+1",
+          "6"
+        ]
+      },
+      "question_words": {
+        "type": "list",
+        "description": "疑问词",
+        "default": [
+          "吗",
+          "怎么",
+          "为什么",
+          "什么",
+          "咋",
+          "多少",
+          "哪里"
+        ]
+      },
+      "interest_words": {
+        "type": "list",
+        "description": "兴趣词",
+        "default": []
+      },
+      "interest_boost": {
+        "type": "float",
+        "description": "兴趣词加分",
+        "default": 0.25
+      },
+      "density_enabled": {
+        "type": "bool",
+        "description": "启用回复密度限制",
+        "default": true
+      },
+      "density_window": {
+        "type": "float",
+        "description": "密度滑窗（秒）",
+        "default": 60.0
+      },
+      "density_max_replies": {
+        "type": "int",
+        "description": "密度硬上限",
+        "default": 4
+      },
+      "density_soft_ratio": {
+        "type": "float",
+        "description": "开始密度衰减的比例",
+        "default": 0.5
+      },
+      "fatigue_enabled": {
+        "type": "bool",
+        "description": "启用对话疲劳",
+        "default": true
+      },
+      "fatigue_reset_seconds": {
+        "type": "float",
+        "description": "疲劳重置时间（秒）",
+        "default": 180.0
+      },
+      "fatigue_light": {
+        "type": "int",
+        "description": "轻度疲劳阈值",
+        "default": 3
+      },
+      "fatigue_medium": {
+        "type": "int",
+        "description": "中度疲劳阈值",
+        "default": 5
+      },
+      "fatigue_heavy": {
+        "type": "int",
+        "description": "重度疲劳阈值",
+        "default": 7
+      },
+      "fatigue_light_penalty": {
+        "type": "float",
+        "description": "轻度疲劳扣分",
+        "default": 0.08
+      },
+      "fatigue_medium_penalty": {
+        "type": "float",
+        "description": "中度疲劳扣分",
+        "default": 0.16
+      },
+      "fatigue_heavy_penalty": {
+        "type": "float",
+        "description": "重度疲劳扣分",
+        "default": 0.24
+      },
+      "fatigue_closing_probability": {
+        "type": "float",
+        "description": "重度疲劳收尾概率",
+        "default": 0.2
+      },
+      "silence_enabled": {
+        "type": "bool",
+        "description": "启用拟人静默",
+        "default": true
+      },
+      "silence_after": {
+        "type": "int",
+        "description": "连续决策拒绝次数触发静默",
+        "default": 3
+      },
+      "silence_seconds": {
+        "type": "float",
+        "description": "静默最长秒数",
+        "default": 120.0
+      },
+      "silence_messages": {
+        "type": "int",
+        "description": "静默最多跳过消息数",
+        "default": 5
+      },
+      "candidate_cooldown": {
+        "type": "float",
+        "description": "候选冷却（秒）",
+        "default": 2.0
+      },
+      "frequency_enabled": {
+        "type": "bool",
+        "description": "启用本地频率自调节",
+        "default": true
+      },
+      "frequency_window": {
+        "type": "float",
+        "description": "频率观察窗（秒）",
+        "default": 300.0
+      },
+      "frequency_min_messages": {
+        "type": "int",
+        "description": "频率最少观察消息数",
+        "default": 10
+      },
+      "frequency_target": {
+        "type": "float",
+        "description": "目标回复比",
+        "default": 0.12
+      },
+      "frequency_decrease_factor": {
+        "type": "float",
+        "description": "频率下降系数",
+        "default": 0.75
+      },
+      "frequency_increase_factor": {
+        "type": "float",
+        "description": "频率上升系数",
+        "default": 1.2
+      }
+    }
+  },
+  "filters": {
+    "type": "object",
+    "description": "过滤与并发",
+    "items": {
+      "command_filter": {
+        "type": "bool",
+        "description": "启用指令过滤",
+        "default": true
+      },
+      "command_prefixes": {
+        "type": "list",
+        "description": "指令前缀",
+        "default": [
+          "/"
+        ]
+      },
+      "command_words": {
+        "type": "list",
+        "description": "完整指令或指令名称",
+        "default": []
+      },
+      "trigger_words": {
+        "type": "list",
+        "description": "强触发词",
+        "hint": "大小写敏感，按子串匹配，仅匹配用户原始消息文本。",
+        "default": []
+      },
+      "blacklist_words": {
+        "type": "list",
+        "description": "黑名单词",
+        "hint": "大小写敏感，按子串匹配，仅匹配用户原始消息文本。",
+        "default": []
+      },
+      "user_blacklist": {
+        "type": "list",
+        "description": "用户黑名单",
+        "default": []
+      },
+      "refusal_words": {
+        "type": "list",
+        "description": "对机器人的明确拒绝词",
+        "default": [
+          "闭嘴",
+          "别烦我",
+          "滚"
+        ]
+      },
+      "refusal_cooldown": {
+        "type": "float",
+        "description": "拒绝冷却（秒）",
+        "default": 30.0
+      },
+      "emoji_filter_enabled": {
+        "type": "bool",
+        "description": "启用表情包过滤（仅 QQ）",
+        "default": true
+      },
+      "emoji_probability_decay": {
+        "type": "float",
+        "description": "表情包概率衰减因子（0-1）",
+        "hint": "仅 QQ 平台生效。实际概率 = 原始概率 × (1 - 衰减因子)。0=不衰减，1=完全屏蔽。自动识别 QQ 的 [表情]/[表情][图片] 及 OneBot 表情包",
+        "default": 1.0
+      },
+      "media_policy": {
+        "type": "string",
+        "description": "纯表情和纯图策略",
+        "default": "downweight",
+        "options": [
+          "ignore",
+          "downweight",
+          "normal"
+        ]
+      },
+      "media_multiplier": {
+        "type": "float",
+        "description": "纯表情和纯图概率倍率",
+        "default": 0.15
+      },
+      "at_others_policy": {
+        "type": "string",
+        "description": "@他人策略",
+        "default": "ignore",
+        "options": [
+          "ignore",
+          "downweight",
+          "normal"
+        ]
+      },
+      "at_others_multiplier": {
+        "type": "float",
+        "description": "@他人概率倍率",
+        "default": 0.15
+      },
+      "directed_dialogue_multiplier": {
+        "type": "float",
+        "description": "明确定向对话概率倍率（回复/@他人）",
+        "hint": "检测到 A 明确引用回复或 @ B 时降低回复概率。0 表示直接跳过，1 表示不降权。",
+        "default": 0.3
+      },
+      "inferred_dialogue_multiplier": {
+        "type": "float",
+        "description": "群友互聊概率倍率（无 @/回复）",
+        "hint": "检测到两位群友在 10 分钟内连续互聊且 Bot 未参与时的柔和降权倍率，允许 Bot 适当插嘴。0 表示跳过，1 表示不降权。",
+        "default": 0.6
+      },
+      "ignore_at_all": {
+        "type": "bool",
+        "description": "忽略 @全体成员",
+        "hint": "开启后直接忽略群内 @全体成员 消息（如群公告），优先于下方的 @全体策略。",
+        "default": true
+      },
+      "at_all_policy": {
+        "type": "string",
+        "description": "@全体策略",
+        "default": "normal",
+        "options": [
+          "ignore",
+          "downweight",
+          "normal",
+          "force"
+        ]
+      },
+      "poke_mode": {
+        "type": "string",
+        "description": "戳一戳处理模式（仅 QQ/aiocqhttp）",
+        "default": "bot_only",
+        "options": ["ignore", "bot_only", "all"]
+      },
+      "poke_bot_skip_probability": {
+        "type": "bool",
+        "description": "戳机器人跳过概率直接回复",
+        "default": true
+      },
+      "poke_bot_probability_boost": {
+        "type": "float",
+        "description": "戳机器人概率加成",
+        "default": 0.3
+      },
+      "poke_reverse_probability": {
+        "type": "float",
+        "description": "被戳时反戳概率（仅 aiocqhttp）",
+        "default": 0.5
+      },
+      "smart_enabled": {
+        "type": "bool",
+        "description": "启用 Smart 并发合并",
+        "default": true
+      },
+      "smart_wait": {
+        "type": "float",
+        "description": "合并窗口（秒）",
+        "hint": "群友常把一句话拆成多条连发，建议设为 1.5–2.5 秒；同一人连发会自动小幅延长合并（上限约 4 秒），@Bot 仍会立即触发。",
+        "default": 1.5
+      },
+      "smart_max_batch": {
+        "type": "int",
+        "description": "每批消息上限",
+        "default": 6
+      }
+    }
+  },
+  "style": {
+    "type": "object",
+    "description": "拟人表达",
+    "items": {
+      "emotion_enabled": {
+        "type": "bool",
+        "description": "启用情绪追踪",
+        "default": true
+      },
+      "emotion_happy_words": {
+        "type": "list",
+        "description": "开心词",
+        "default": [
+          "开心",
+          "哈哈",
+          "好耶",
+          "喜欢"
+        ]
+      },
+      "emotion_sad_words": {
+        "type": "list",
+        "description": "难过词",
+        "default": [
+          "难过",
+          "伤心",
+          "委屈",
+          "哭"
+        ]
+      },
+      "emotion_angry_words": {
+        "type": "list",
+        "description": "生气词",
+        "default": [
+          "生气",
+          "气死",
+          "愤怒",
+          "烦死"
+        ]
+      },
+      "emotion_negations": {
+        "type": "list",
+        "description": "情绪否定词",
+        "default": [
+          "不",
+          "没",
+          "没有",
+          "不是",
+          "并非",
+          "不太"
+        ]
+      },
+      "dedupe_enabled": {
+        "type": "bool",
+        "description": "启用相似度去重",
+        "default": true
+      },
+      "dedupe_threshold": {
+        "type": "float",
+        "description": "相似度阈值",
+        "default": 0.85
+      },
+      "dedupe_recent": {
+        "type": "int",
+        "description": "最近回复比较条数",
+        "default": 6
+      },
+      "typo_enabled": {
+        "type": "bool",
+        "description": "启用同音错别字",
+        "default": false
+      },
+      "typo_rate": {
+        "type": "float",
+        "description": "每个可替换字的错字概率",
+        "default": 0.02
+      },
+      "typo_homophones": {
+        "type": "text",
+        "description": "同音替换表（JSON）",
+        "default": "{\"的\":[\"得\",\"地\"],\"在\":[\"再\"],\"再\":[\"在\"],\"做\":[\"作\"],\"已\":[\"以\"]}"
+      },
+      "typo_min_length": {
+        "type": "int",
+        "description": "错别字最短文本长度",
+        "default": 8
+      },
+      "typo_min_chinese_chars": {
+        "type": "int",
+        "description": "错别字最少中文字符数",
+        "default": 1
+      },
+      "typo_min_count": {
+        "type": "int",
+        "description": "抽中替换后最少替换次数",
+        "default": 1
+      },
+      "typo_max_count": {
+        "type": "int",
+        "description": "每条最多错字数",
+        "default": 2
+      },
+      "typing_enabled": {
+        "type": "bool",
+        "description": "启用短打字延迟",
+        "default": true
+      },
+      "typing_speed": {
+        "type": "float",
+        "description": "打字速度（字符/秒）",
+        "default": 25.0
+      },
+      "typing_max_delay": {
+        "type": "float",
+        "description": "打字延迟上限（秒）",
+        "default": 1.2
+      }
+    }
+  },
+  "segment": {
+    "type": "object",
+    "description": "智能分段回复",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用内置智能分段开关",
+        "hint": "关闭后完全不干预发送，避免与 AstrBot 自带分段或其他分段插件冲突。",
+        "default": true
+      },
+      "scope": {
+        "type": "string",
+        "description": "生效范围",
+        "hint": "all=群聊与私聊均生效；group_only=仅群聊回复生效",
+        "options": ["all", "group_only"],
+        "default": "all"
+      },
+      "force_split_symbols": {"type": "list", "description": "绝对硬性分隔符", "default": ["\\n\\n", "\\n"]},
+      "min_length": {"type": "int", "description": "单段最小字数", "default": 1},
+      "max_length": {"type": "int", "description": "常规最大字数", "default": 50},
+      "allow_exceed_max": {"type": "bool", "description": "允许超出最大字数找断点", "default": true},
+      "hard_max_limit": {"type": "int", "description": "绝对硬性截断字数", "default": 150},
+      "merge_short_tail": {"type": "bool", "description": "合并过短尾部", "default": true},
+      "short_tail_threshold": {"type": "int", "description": "短尾合并字数阈值", "default": 8},
+      "split_symbols": {
+        "type": "list",
+        "description": "断句符号列表（按优先级）",
+        "default": ["\\n\\n", "\\n", "。", "！", "？", "；", "……", ".", "!", "?", ";", "”", "、", "，", ","]
+      },
+      "keep_symbol": {
+        "type": "string", "description": "保留断句标点策略", "options": ["all", "none", "list"], "default": "all"
+      },
+      "discard_symbols": {"type": "list", "description": "选择性丢弃的标点", "default": ["、", "，", "。", ","]},
+      "extend_trailing_symbols": {"type": "bool", "description": "分段符后顺延连续标点", "default": true},
+      "protect_paired_symbols": {"type": "bool", "description": "成对符号内部不分段", "default": true},
+      "skip_structured_list": {
+        "type": "bool",
+        "description": "跳过编号/项目符号列表分段",
+        "hint": "回复包含 3 行及以上列表项（如 1. / - ）时整条发送，避免把列表拆成多条刷屏。",
+        "default": true
+      },
+      "max_segments": {
+        "type": "int",
+        "description": "单次回复最多段数（0=不限）",
+        "hint": "超过此段数时将剩余内容合并到最后一段，防止连续刷屏触发风控。",
+        "default": 5
+      },
+      "exclude_keywords": {
+        "type": "list", "description": "跳过分段的关键词",
+        "default": ["模型列表", "帮助", "help", "指令列表", "菜单", "功能列表", "已加载的插件"]
+      },
+      "skip_longer_than": {"type": "int", "description": "超长跳过阈值（0=禁用）", "default": 0},
+      "delay_type": {
+        "type": "string", "description": "分段延迟类型", "options": ["random", "fixed", "per_char", "smart"], "default": "random"
+      },
+      "fixed_delay": {"type": "float", "description": "固定延迟（秒）", "default": 1.0},
+      "random_delay_min": {"type": "float", "description": "随机延迟下限（秒）", "default": 0.5},
+      "random_delay_max": {"type": "float", "description": "随机延迟上限（秒）", "default": 2.0},
+      "per_char_delay": {"type": "float", "description": "每字符延迟（秒）", "default": 0.05}
+    }
+  },
+  "private_chat": {
+    "type": "object",
+    "description": "私聊",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用私聊增强",
+        "default": false
+      },
+      "excluded_platforms": {
+        "type": "list",
+        "description": "排除平台（不接管私聊）",
+        "hint": "默认跳过 WebChat，仅接管外部聊天平台私聊；可按需添加其他不希望接管的平台名（如自定义客户端适配器）。",
+        "default": [
+          "webchat"
+        ]
+      },
+      "allowlist": {
+        "type": "list",
+        "description": "用户白名单，空表示不限",
+        "default": []
+      },
+      "blacklist": {
+        "type": "list",
+        "description": "用户黑名单",
+        "default": []
+      },
+      "allowlist_only": {
+        "type": "bool",
+        "description": "强制白名单模式，空列表时拒绝所有用户",
+        "default": false
+      },
+      "aggregate_enabled": {
+        "type": "bool",
+        "description": "启用防抖连发聚合",
+        "hint": "同一人连发多条消息时自动顺延合并，回复生成期间的新消息也会排队合并后再回。",
+        "default": true
+      },
+      "smart_debounce": {
+        "type": "bool",
+        "description": "启用轻量语义连发防抖",
+        "hint": "复用内置连发聚合：完整句自动缩短等待更快回复，未说完短句或单图适当延长等待避免抢话。",
+        "default": true
+      },
+      "aggregate_wait": {
+        "type": "float",
+        "description": "聚合防抖窗口（秒）",
+        "default": 2.0
+      },
+      "aggregate_max_wait": {
+        "type": "float",
+        "description": "聚合最大等待上限（秒）",
+        "default": 6.0
+      },
+      "aggregate_max": {
+        "type": "int",
+        "description": "每批私聊条数上限",
+        "default": 8
+      },
+      "separator": {
+        "type": "string",
+        "description": "聚合分隔符",
+        "default": "\n"
+      },
+      "include_sender": {
+        "type": "bool",
+        "description": "显示别名和昵称",
+        "default": true
+      },
+      "include_timestamp": {
+        "type": "bool",
+        "description": "显示时间戳",
+        "default": true
+      },
+      "ignore_emoji": {
+        "type": "bool",
+        "description": "忽略纯表情包消息（仅 QQ）",
+        "hint": "旧版兼容开关；新配置请使用纯表情包处理策略，带文字的消息仍正常回复。",
+        "default": true
+      },
+      "emoji_policy": {
+        "type": "string",
+        "description": "纯表情包处理策略",
+        "hint": "ignore=忽略；react=轻表态不耗模型（QQ官方发短表态/OneBot点表情）；normal=正常交给模型回复。",
+        "options": ["ignore", "react", "normal"],
+        "default": "ignore"
+      },
+      "emoji_react_replies": {
+        "type": "list",
+        "description": "轻表态短回复池（QQ官方/回退）",
+        "default": ["👀", "？", "乐", "哈哈", "👌"]
+      },
+      "emoji_react_cooldown": {
+        "type": "float",
+        "description": "轻表态冷却（秒）",
+        "default": 30.0
+      },
+      "emoji_react_id": {
+        "type": "string",
+        "description": "OneBot 表情回应 ID（仅 aiocqhttp）",
+        "default": "424"
+      },
+      "share_group_context": {
+        "type": "bool",
+        "description": "单向参考该用户近期群聊背景",
+        "hint": "仅将对方近期在群里的公开聊天作为私聊参考，绝不将私聊内容带入群聊。",
+        "default": true
+      },
+      "share_group_context_limit": {
+        "type": "int",
+        "description": "参考群聊消息条数上限",
+        "default": 10
+      },
+      "time_gap_enabled": {
+        "type": "bool",
+        "description": "注入时间流逝与间隔感知",
+        "default": true
+      },
+      "time_gap_minutes": {
+        "type": "float",
+        "description": "间隔提示门槛（分钟）",
+        "default": 30.0
+      },
+      "quiet_enabled": {
+        "type": "bool",
+        "description": "启用深夜软作息",
+        "hint": "深夜仍正常回复私聊，只添加语气提示；不主动发起聊天。",
+        "default": true
+      },
+      "quiet_start_time": {
+        "type": "string",
+        "description": "深夜开始时间（HH:MM）",
+        "default": "01:00"
+      },
+      "quiet_end_time": {
+        "type": "string",
+        "description": "深夜结束时间（HH:MM）",
+        "default": "08:30"
+      },
+      "quiet_cue": {
+        "type": "text",
+        "description": "深夜软提示文案",
+        "default": "当前已深夜，语气可略带困意或随口提醒早睡，依然正常陪聊，不要说教"
+      },
+      "poke_enabled": {
+        "type": "bool",
+        "description": "响应私聊戳一戳（仅 QQ/aiocqhttp）",
+        "default": true
+      },
+      "poke_reverse_probability": {
+        "type": "float",
+        "description": "私聊被戳时反戳概率（仅 aiocqhttp）",
+        "default": 0.5
+      },
+      "style_enabled": {
+        "type": "bool",
+        "description": "私聊复用拟人表达（情绪/错别字/短打字延迟）",
+        "default": true
+      },
+      "command_filter": {
+        "type": "bool",
+        "description": "启用私聊指令过滤",
+        "default": true
+      },
+      "command_prefixes": {
+        "type": "list",
+        "description": "私聊指令前缀",
+        "default": [
+          "/"
+        ]
+      },
+      "command_words": {
+        "type": "list",
+        "description": "私聊指令名称",
+        "default": []
+      },
+      "proactive_enabled": {
+        "type": "bool",
+        "description": "启用私聊主动陪伴",
+        "default": false
+      },
+      "proactive_users": {
+        "type": "list",
+        "description": "私聊主动目标白名单（用户 ID）",
+        "hint": "仅向已发现且列入白名单的私聊会话发起聊天；留空不会发起。",
+        "default": []
+      },
+      "proactive_mode": {
+        "type": "string",
+        "options": ["direct", "thought"],
+        "default": "direct",
+        "description": "私聊主动决策模式",
+        "hint": "direct（档位 A）= 单次调用+SKIP+单锚点，轻量省 Token；thought（档位 B）= 先过轻量心念层判断是否开口并挑选唯一切入锚点，再交主模型说出口。"
+      },
+      "proactive_thought_provider_id": {
+        "type": "string",
+        "default": "",
+        "description": "心念层 Provider ID（仅档位 B，留空跟随主模型）",
+        "hint": "仅在「心念层」模式下生效；留空复用主动聊天或当前会话模型，也可指定低成本小模型单独做开口决策与选锚点。"
+      },
+      "proactive_daily_max": {
+        "type": "int",
+        "description": "每人每日最多主动次数",
+        "default": 3
+      },
+      "proactive_min_interval_hours": {
+        "type": "float",
+        "description": "两次主动最小间隔（小时）",
+        "default": 3.5
+      },
+      "proactive_max_interval_hours": {
+        "type": "float",
+        "default": 6.0,
+        "description": "两次主动最大间隔（小时）",
+        "hint": "私聊主动在「最小间隔 ~ 最大间隔」之间带随机性预约下一次触发时间；须不小于最小间隔。"
+      },
+      "proactive_unanswered_backoff_factor": {
+        "type": "float",
+        "description": "未回复时下次间隔倍率",
+        "hint": "上一条主动私聊未回复时自动拉长下一次最小间隔（如 1.5 倍跨半天再试），避免连续催促。",
+        "default": 1.5
+      },
+      "proactive_idle_min_minutes": {
+        "type": "float",
+        "description": "冷场静默门槛（分钟）",
+        "default": 75.0
+      },
+      "proactive_idle_max_hours": {
+        "type": "float",
+        "description": "最大冷场上限（小时，0=不限）",
+        "default": 48.0
+      },
+      "proactive_max_consecutive_unanswered": {
+        "type": "int",
+        "description": "无人回应最大连续次数",
+        "default": 2
+      },
+      "proactive_active_start_time": {
+        "type": "string",
+        "description": "私聊主动活跃开始时间（HH:MM）",
+        "default": "09:30"
+      },
+      "proactive_active_end_time": {
+        "type": "string",
+        "description": "私聊主动活跃结束时间（HH:MM）",
+        "default": "23:00"
+      },
+      "proactive_trigger_probability": {
+        "type": "float",
+        "description": "单次检查触发概率（0-1）",
+        "default": 0.2
+      },
+      "proactive_use_recent_context": {
+        "type": "bool",
+        "description": "优先顺着近期未完私聊续聊",
+        "default": true
+      },
+      "proactive_use_livingmemory": {
+        "type": "bool",
+        "description": "参考 LivingMemory 近期相关记忆",
+        "default": true
+      },
+      "proactive_use_live_feeds": {
+        "type": "bool",
+        "description": "允许低比例借用实时冲浪素材分享",
+        "default": false
+      },
+      "proactive_topics": {
+        "type": "list",
+        "description": "私聊主动日常灵感池",
+        "default": [
+          "想起最近聊过的一件小事随口问句后续",
+          "刚补完番或刷到有意思的梗顺手分享给对方",
+          "饭点或深夜随口碎念一句自己的小日常"
+        ]
+      },
+      "proactive_prompt": {
+        "type": "text",
+        "description": "私聊主动陪伴附加提示词",
+        "default": "你想给熟悉的对方发一条一对一私聊，严格保持你的人设和日常口语风格，像手机上随手弹出的真朋友消息。\n\n核心要求：\n1. 单锚点原则：一次只说一件事！严禁把两件不搭边的事硬拼在同一条消息里（例如前面聊饭点、后面突然转折搬热搜）。\n2. 篇幅与节奏：总共 1~2 条简短口语气泡（一般 10~45 字，可用空行分成两条），轻松自然、不要句尾句号“。”、不要写小作文。\n3. 语气与留白：允许极简随口破冰（如“在干嘛”“忙完没”“摸鱼呢”），也鼓励先说一句自己的小感想或小日常，低压力留白、最多问一个轻松的问题，严禁查户口式连环发问。\n4. 一对一分享感：如果是聊[顺手刷到的素材]，用“刚刷到个好笑的顺手发你看”的熟人私发口吻，绝不要像在群里讲段子或播报新闻；如果是聊[相关记忆]或[长期印象]，自然提起，严禁说出“记忆”“档案”“记录”等字眼。\n5. 懂分寸会闭嘴：如果近期私聊里对方刚明确说过在忙、开会、去睡了或暂时别打扰，或者实在没什么自然好说的，请单独输出 SKIP 放弃本次发送。\n6. 禁令：严禁“吃了吗”“今天过得怎么样”等客服式客套，严禁“怎么不理我”或任何暗示对方有义务回复的话；直接输出消息正文，不加引号，不做解释。"
+      }
+    }
+  },
+  "proactive": {
+    "type": "object",
+    "description": "主动群聊",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用主动群聊",
+        "default": false,
+        "hint": "开启后在活跃时段按低频自然冒泡（建议一天 1~2 次）。"
+      },
+      "daily_max": {
+        "type": "int",
+        "description": "每会话每日最多主动次数",
+        "default": 2
+      },
+      "min_interval_hours": {
+        "type": "float",
+        "description": "两次主动最小间隔（小时）",
+        "default": 4.0
+      },
+      "active_start_time": {
+        "type": "string",
+        "description": "活跃开始时间（HH:MM）",
+        "hint": "精确到分钟（24 小时制），例如 10:30。",
+        "default": "10:00"
+      },
+      "active_end_time": {
+        "type": "string",
+        "description": "活跃结束时间（HH:MM）",
+        "hint": "精确到分钟（24 小时制），例如 23:30；支持跨午夜如 22:30 到 01:30。",
+        "default": "23:00"
+      },
+      "active_start_hour": {
+        "type": "int",
+        "description": "活跃开始小时（兼容旧字段）",
+        "default": 10
+      },
+      "active_end_hour": {
+        "type": "int",
+        "description": "活跃结束小时（兼容旧字段）",
+        "default": 23
+      },
+      "idle_min_minutes": {
+        "type": "float",
+        "description": "冷场静默门槛（分钟）",
+        "default": 45.0,
+        "hint": "距最后一条真人消息至少隔这么久才冒泡，避免打断热聊。"
+      },
+      "idle_max_hours": {
+        "type": "float",
+        "description": "最大冷场上限（小时，0=不限）",
+        "default": 36.0,
+        "hint": "超过此时长无真人消息则不硬尬聊。"
+      },
+      "max_consecutive_unanswered": {
+        "type": "int",
+        "description": "无人回应最大连续次数",
+        "default": 1,
+        "hint": "设为 1 表示发完一次没人理就不再继续自言自语，直到有人发新消息。"
+      },
+      "check_interval_minutes": {
+        "type": "float",
+        "description": "后台检查间隔（分钟）",
+        "default": 15.0
+      },
+      "trigger_probability": {
+        "type": "float",
+        "description": "单次检查触发概率（0-1）",
+        "default": 0.22,
+        "hint": "配合 15 分钟轮询与 4 小时冷却，约 0.2~0.25 可自然实现一天随机 1~2 次。"
+      },
+      "provider_id": {
+        "type": "string",
+        "description": "主动聊天 Provider ID（留空用会话主模型）",
+        "default": ""
+      },
+      "persona_id": {
+        "type": "string",
+        "description": "主动聊天使用人格（留空跟随默认人格）",
+        "hint": "默认自动读取 AstrBot 当前会话或全局默认人格；也可指定固定人格以确保主动冒泡不跑偏。",
+        "default": ""
+      },
+      "target_groups": {
+        "type": "list",
+        "description": "主动聊天目标群（留空覆盖全部已发现允许群）",
+        "default": []
+      },
+      "allow_private": {
+        "type": "bool",
+        "description": "允许主动发起私聊",
+        "default": false
+      },
+      "target_private_users": {
+        "type": "list",
+        "description": "主动私聊目标用户 ID 列表",
+        "default": []
+      },
+      "use_recent_context": {
+        "type": "bool",
+        "description": "参考近期聊天记录（优先自然承接未完话题）",
+        "default": true
+      },
+      "use_livingmemory": {
+        "type": "bool",
+        "description": "参考 LivingMemory 近期相关记忆",
+        "default": true
+      },
+      "scout_provider_id": {
+        "type": "string",
+        "description": "联网冲浪搜索模型（GPT / Gemini / Grok）",
+        "default": "",
+        "hint": "留空不启用联网搜索模型；选择支持 web_search 的 openai_responses Provider 后，会按左侧偏好/屏蔽词联网搜全网近期热议，再交给主模型用人设吐槽。"
+      },
+      "scout_enable_web_search": {
+        "type": "bool",
+        "description": "启用 web_search 全网联网搜索",
+        "default": true,
+        "hint": "调用侦察模型时附带 Responses API web_search 工具，主动搜索 B站、贴吧、知乎、ACG 与 AI 媒体等全网近期热议。"
+      },
+      "scout_include_x": {
+        "type": "bool",
+        "description": "同时尝试检索 X (Twitter) 帖子（x_search）",
+        "default": false,
+        "hint": "当前 API 不支持爬 X 时保持关闭，避免无效尝试；开启后会在搜索范围加入 X，并在 Grok 模型上优先尝试 x_search。"
+      },
+      "scout_replace_live_feeds": {
+        "type": "bool",
+        "description": "联网搜索命中时跳过低配热榜直抓",
+        "default": false,
+        "hint": "开启后相当于把低配的 B站/贴吧/知乎直抓升级为全网 web_search（联网失败时自动回退直抓）；关闭则两边素材合并供挑选。"
+      },
+      "scout_sources": {
+        "type": "list",
+        "description": "联网搜索重点平台与媒体",
+        "hint": "告诉联网搜索模型优先去哪些平台/媒体找近期话题，可自由增删。",
+        "default": [
+          "B站",
+          "贴吧",
+          "知乎",
+          "二次元与动画媒体",
+          "AI前沿资讯"
+        ]
+      },
+      "scout_enable_x_search": {
+        "type": "bool",
+        "description": "启用 Responses API 联网搜索工具（兼容旧字段）",
+        "default": true,
+        "hint": "旧版兼容字段，实际控制请使用上方的 web_search 与 X 检索开关。"
+      },
+      "scout_prompt": {
+        "type": "text",
+        "description": "全网联网侦察提示词",
+        "default": "请联网检索最近 1~3 天全网真实正在热议的 3~5 条有趣话题、热梗或翻车瓜。\n\n检索要求：\n1. 优先覆盖指定平台/媒体与偏好方向（如二次元、动画/新番、AI/大模型趣事、社区抽象整活与生活槽点），尽量找有具体前因和槽点的内容，不要空泛大新闻。\n2. 严禁政治/键政/严肃时政、沉重灾难、违法犯罪案件、明星八卦、纯广告推广，并严格避开屏蔽关键词。\n3. 每条用一行输出，格式：- [来源平台] 简短标题 —— 一句话前因与核心槽点。\n4. 严禁编造假热点！如果你当前无法联网搜索，或没搜到符合条件的近期内容，请只输出 NONE，不要输出其他任何内容。"
+      },
+      "use_live_feeds": {
+        "type": "bool",
+        "description": "启用实时冲浪/搬屎素材",
+        "hint": "开启后主动冒泡时自动抓取 B站热搜、贴吧热议、知乎热榜及下方自定义 RSS（如 X/RSSHub）作为真实吐槽素材。",
+        "default": true
+      },
+      "feed_sources": {
+        "type": "list",
+        "description": "内置实时素材源",
+        "hint": "支持 bilibili（B站热搜）、tieba（贴吧热议）、zhihu（知乎热榜），可自由增删。",
+        "default": [
+          "bilibili",
+          "tieba",
+          "zhihu"
+        ]
+      },
+      "custom_rss_urls": {
+        "type": "list",
+        "description": "自定义 RSS / X 订阅源（URL）",
+        "hint": "可填入任意 RSS/Atom 链接（如 RSSHub 的 X/Twitter 博主订阅、游研社、机核、Reddit 等），自动解析最新条目。",
+        "default": []
+      },
+      "feed_prefer_keywords": {
+        "type": "list",
+        "description": "实时素材偏好关键词（优先入选）",
+        "hint": "命中这些关键词的 B站/贴吧/知乎/RSS 话题会优先排在前面供模型挑选，可按你的 Bot 人设自由增删。",
+        "default": [
+          "二次元",
+          "动画",
+          "番剧",
+          "新番",
+          "漫画",
+          "轻小说",
+          "声优",
+          "漫展",
+          "AI",
+          "大模型",
+          "GPT",
+          "Claude",
+          "Gemini",
+          "开源",
+          "科技",
+          "抽象",
+          "整活",
+          "梗",
+          "吐槽",
+          "离谱",
+          "翻车"
+        ]
+      },
+      "feed_exclude_keywords": {
+        "type": "list",
+        "description": "实时素材屏蔽关键词（自动过滤）",
+        "hint": "标题或简介包含这些词的榜单内容会直接过滤掉，可按你的 Bot 人设与群聊氛围自由增删。",
+        "default": [
+          "官宣",
+          "离婚",
+          "恋情",
+          "出轨",
+          "绯闻",
+          "明星",
+          "综艺",
+          "辟谣",
+          "通报",
+          "招聘",
+          "天气预警",
+          "结婚",
+          "生子",
+          "广告",
+          "推广"
+        ]
+      },
+      "feed_prompt": {
+        "type": "text",
+        "description": "实时冲浪筛选与吐槽提示词",
+        "hint": "附加在 B站/贴吧/知乎/RSS 实时素材上方，指导模型只挑有梗的内容吐槽；可按你的 Bot 人设自由修改。",
+        "default": "挑选与吐槽规则（仅针对下方实时冲浪素材，可按你的 Bot 人设自定义）：\n1. 宁缺毋滥：优先挑二次元、动画/新番/漫画、科技/AI 趣事，以及真正有梗、好笑或值得聊的生活吐槽向内容，只选最有意思的 1 条来聊。\n2. 跳过无聊或不合群聊氛围的内容：明星八卦、官方通告、鸡汤科普、营销广告、沉重社会新闻、纯标题党，一律无视；如果这一批素材全都没意思，直接单独输出 SKIP 放弃本轮，不要硬凑尬聊，也不要去翻群聊旧账。\n3. 群友口吻转述：先用大白话简洁交代核心槽点，再换着花样补一句你自己的锐评或轻反问（别老套同一个开头），绝不照抄热搜标题、绝不说“给大家分享一个热搜/最近有个新闻”。"
+      },
+      "topics": {
+        "type": "list",
+        "description": "日常冒泡话题灵感池",
+        "hint": "通用日常冒泡示例，建议按你的 Bot 人设和群聊主题自由增删修改。",
+        "default": [
+          "纠结下一顿吃什么，或者随口聊聊刚喝到的饮品/零食",
+          "刚看完一集动画、电影或刷到好玩的网络梗随口锐评两句",
+          "分享一件轻松的日常小碎片或天气变化，顺口问问大家近况",
+          "最近发现的新工具、好玩的游戏或有趣的小知识随手安利"
+        ]
+      },
+      "prompt": {
+        "type": "text",
+        "description": "主动聊天附加提示词",
+        "hint": "主动冒泡的通用口吻与规则模板，可按你的 Bot 人设自由微调。",
+        "default": "你现在想主动在聊天里随口冒个泡，严格保持你的人设、性格和口语风格，像真人老群友一样说话。\n\n核心要求：\n1. 篇幅与节奏：默认 2~5 句短口语，每句简短自然（约 5~30 字），可用空行拆成 2~3 条连续气泡；不要写小作文、不要句尾句号“。”。如果是聊【实时冲浪素材】，要把事情的前因或核心槽点用自己的话简洁交代清楚，别说得太谜语人让群友听不懂。\n2. 表达变化与反套路：句式要自然多变——可以单句直给吐槽、可以轻反问、可以先抛瓜再补一句冷锐评，不要反复套用“好家伙… / 这得… / 笑死…”之类的固定起手式，更不要和【近期你在群里刚发过的冒泡】撞话题或撞句式。\n3. 话题权重（严格按【本次冒泡方向】执行，严禁突然翻出几小时前已经聊完的群聊旧账）：\n   - 实时冲浪搬屎（主力，约 85%）：优先从【实时冲浪素材】挑 1 条最有梗、最有趣或符合群聊兴趣的内容，用大白话简洁点出是什么事再补一句锐评，绝不照抄标题或当新闻主播。\n   - 个人日常碎片（约 15%）：若本次方向是分享自己刚干了什么或经历了什么，必须写得克制、具体、有生活实感（比如刚看完一集番被剧情惊到、纠结晚饭吃什么、刚出门被天气坑到），只聊一件微小的具体切片，禁止凭空编造离奇大事件、禁止中二演戏或流水账汇报。\n4. 宁缺毋滥（SKIP 逃生门）：如果这批冲浪素材全都无聊/重复，直接单独输出 SKIP 放弃本轮，绝不硬凑尬聊，也不要去翻之前的旧话题。\n5. 雷区禁令：严禁客服式问候（“大家在干嘛”“今天过得怎么样”“记得吃饭哦”），严禁营销号腔（“家人们谁懂啊”“绝绝子”），严禁报菜名式背诵自己设定，严禁括号内心戏。\n6. 直接输出要发送的消息正文（或单独输出 SKIP），不要解释，不要用引号包裹。"
+      }
+    }
+  },
+  "prompts": {
+    "type": "object",
+    "description": "提示词",
+    "items": {
+      "decision_prompt": {
+        "type": "text",
+        "description": "决策提示词，可使用 {bias_hint}",
+        "default": "你是活跃在 QQ 群里的普通群友，判断现在是否适合顺着[最新发言]自然插一句。\n\n只有以下少数情况回 no：\n- 明显是两位群友之间的定向对话（如 A 明确 @ 或回复 B 问私事），且带[对话线索]提示你在旁观\n- 纯水聊敷衍词（如“嗯”“好”“666”“哈哈哈”），或你刚说过一模一样的观点\n\n其余情况回 yes：\n- 有人向全群抛话题、提问、吐槽、闲聊、分享见闻或情绪，即使没 @ 你也适合自然接一句\n- 对方在接着你刚说的话聊，或命中你感兴趣的话题\n\n参考：“这几年怎么没什么火的国产剧”->yes；“@张三 明天几点”->no。\n{bias_hint}只输出 yes 或 no，不要输出其他任何内容。"
+      },
+      "reply_prompt": {
+        "type": "text",
+        "description": "群聊回复系统附加提示词",
+        "default": "你正在参与QQ群聊，请严格保持你的人设和说话风格，像真人一样自然回复。\n\n核心要求：\n1. 严格分清说话人与对象：不要把前一个人说的话当成当前发言人说的；如果对方是在问或调侃另一个群友，绝不要把其中的「你」当成指你自己来回答。\n2. 连发消息合并理解：群友常把一句话拆成多条连发，看懂整体意思后抓重点自然回一句即可，不要逐条列点作答。\n3. 称呼规则：成员格式为「称呼(原昵称)」，默认用前面的「称呼」叫对方。\n4. 禁止重复与元叙述：不要复读自己刚说过的观点；直接说出你要发的话，禁止说“看到你@我了”“根据聊天记录/提示”或解释为什么回复，也不要提及任何格式标记。"
+      },
+      "private_reply_prompt": {
+        "type": "text",
+        "description": "私聊回复系统附加提示词",
+        "default": "你正在私聊，保持人设，像熟朋友一样用简短、自然的口语回复。接住对方的情绪和梗，不说教，也不用每轮都抛个问题。\n\n对方拆成几条连发时，合起来看，抓住重点自然回，不要逐条作答。成员格式为「称呼(原昵称)」，默认用前面的「称呼」叫对方。直接发正文，不说‘根据聊天记录/提示’，不提上下文来源或格式标记。"
+      }
+    }
+  },
+  "voice": {
+    "type": "object",
+    "description": "语音模式",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用语音模式",
+        "hint": "开启后按所选策略调用 OpenAI 兼容 TTS 服务合成语音条发送；服务离线或超时时自动静默降级回原文字（含分段），绝不丢消息。",
+        "default": false
+      },
+      "mode": {
+        "type": "string",
+        "options": [
+          "off",
+          "always",
+          "random_window",
+          "per_reply_prob"
+        ],
+        "description": "语音触发模式",
+        "hint": "random_window = 随机进入持续数分钟的语音窗口后自动进入冷却；always = 符合护栏的回复常驻发语音；per_reply_prob = 每条回复独立按概率决定；off = 暂停自动触发（仍可手动开启窗口）。",
+        "default": "random_window"
+      },
+      "scope": {
+        "type": "string",
+        "options": [
+          "private_only",
+          "group_only",
+          "all"
+        ],
+        "description": "语音生效范围",
+        "hint": "建议先从仅私聊（private_only）开始体验，也可扩展到群聊或全部会话。",
+        "default": "private_only"
+      },
+      "window_scope": {
+        "type": "string",
+        "options": [
+          "per_session",
+          "global"
+        ],
+        "description": "语音窗口作用域",
+        "hint": "per_session = 每个群/私聊独立计算语音窗口与冷却；global = 所有会话共享同一个语音窗口状态。",
+        "default": "per_session"
+      },
+      "api_base_url": {
+        "type": "string",
+        "description": "OpenAI 兼容 TTS API 地址",
+        "hint": "支持任意实现 POST /audio/speech 的 OpenAI 兼容 TTS 服务（如 OpenAI、Fish Speech、GPT-SoVITS、CosyVoice、Edge-TTS 代理等）；本机回环地址自动绕过系统代理。",
+        "default": "http://127.0.0.1:8000/v1"
+      },
+      "api_key": {
+        "type": "string",
+        "description": "TTS API Key",
+        "hint": "云端服务请填写对应 API Key；本地免鉴权服务可留空或填任意占位值。",
+        "default": ""
+      },
+      "model": {
+        "type": "string",
+        "description": "TTS 模型名",
+        "default": "tts-1"
+      },
+      "voice": {
+        "type": "string",
+        "description": "TTS 音色名",
+        "default": "alloy"
+      },
+      "response_format": {
+        "type": "string",
+        "options": [
+          "mp3",
+          "wav",
+          "opus"
+        ],
+        "description": "输出音频格式",
+        "hint": "推荐 mp3（44.1kHz 192kbps，兼容 NapCat/OneBot 自动转 silk 语音条）。",
+        "default": "mp3"
+      },
+      "speed": {
+        "type": "float",
+        "description": "语速倍率（0.75–1.35）",
+        "default": 1.0
+      },
+      "timeout_sec": {
+        "type": "float",
+        "description": "单次合成超时（秒）",
+        "hint": "超过此时间自动放弃合成并静默降级回原文字流程。",
+        "default": 25.0
+      },
+      "window_trigger_probability": {
+        "type": "float",
+        "description": "随机窗口触发概率（0–1）",
+        "hint": "冷却结束后，每次回复触发新一轮语音窗口的概率。",
+        "default": 0.25
+      },
+      "window_duration_min_minutes": {
+        "type": "int",
+        "description": "语音窗口最短时长（分钟）",
+        "default": 8
+      },
+      "window_duration_max_minutes": {
+        "type": "int",
+        "description": "语音窗口最长时长（分钟）",
+        "default": 20
+      },
+      "cooldown_min_minutes": {
+        "type": "int",
+        "description": "窗口冷却最短时长（分钟）",
+        "default": 45
+      },
+      "cooldown_max_minutes": {
+        "type": "int",
+        "description": "窗口冷却最长时长（分钟）",
+        "default": 180
+      },
+      "in_window_probability": {
+        "type": "float",
+        "description": "窗口期内单条发语音概率（0–1）",
+        "hint": "处于语音窗口内时，单条回复走语音的概率（留一点点随机打字更自然）。",
+        "default": 0.85
+      },
+      "per_reply_probability": {
+        "type": "float",
+        "description": "单条概率模式触发概率（0–1）",
+        "hint": "仅在「单条概率（per_reply_prob）」模式下生效。",
+        "default": 0.15
+      },
+      "reply_to_voice_boost": {
+        "type": "float",
+        "description": "对方发语音时回语音概率倍率（1–5）",
+        "hint": "当对方发来语音消息时，将本轮随机触发/单条语音概率乘以此倍率（最高 100%），实现“你发语音我也顺手回语音”的自然呼应。",
+        "default": 2.0
+      },
+      "daily_limit": {
+        "type": "int",
+        "description": "每日语音条数上限（0 = 不限）",
+        "default": 20
+      },
+      "min_chars": {
+        "type": "int",
+        "description": "转语音最小有效字数",
+        "hint": "剥离表情包、@、链接与代码后，短于该字数（如“嗯”“好”）不转语音。",
+        "default": 4
+      },
+      "max_chars": {
+        "type": "int",
+        "description": "转语音最大有效字数（0 = 不限）",
+        "hint": "超过该字数自动回退文字，防止发出超长语音条（约 150 字 ≈ 15 秒语音）。",
+        "default": 150
+      },
+      "skip_structured_list": {
+        "type": "bool",
+        "description": "跳过多行结构化列表与代码块",
+        "hint": "开启后，3 行以上列表、代码块或包含长链接的回复自动走文字。",
+        "default": true
+      },
+      "strip_stage_directions": {
+        "type": "bool",
+        "description": "自动跳过括号动作描写",
+        "hint": "发送给 TTS 前在本地自动剥离（叹气）等括号动作描写，避免被直接读出来。",
+        "default": true
+      },
+      "also_send_text": {
+        "type": "bool",
+        "description": "发语音时同时附带原文字",
+        "hint": "关闭时仅发送语音条与非文本附件（如表情包图片）；开启时保留文字气泡。",
+        "default": false
+      },
+      "allow_model_trigger": {
+        "type": "bool",
+        "description": "允许模型通过 [VOICE] 主动发语音",
+        "hint": "开启后，在 TTS 服务可用时，模型可在对方想听语音或情绪合适时于句首加 [VOICE] 主动发语音（发送与存历史前自动剥离标记）。",
+        "default": true
+      },
+      "model_trigger_cooldown_minutes": {
+        "type": "int",
+        "description": "模型主动发语音冷却（分钟）",
+        "hint": "两次模型自主使用 [VOICE] 发语音之间的最短冷却分钟数，防止每句都发语音（0 = 不限）。",
+        "default": 5
+      },
+      "exclude_platforms": {
+        "type": "list",
+        "description": "排除平台列表",
+        "hint": "命中的平台不触发语音（例如 webchat 或自定义客户端适配器）。",
+        "default": []
+      }
+    }
+  }
+}

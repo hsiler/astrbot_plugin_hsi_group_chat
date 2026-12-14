@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Hsi 群聊增强</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><img class="brand-mark" src="logo.png" alt="Hsi 群聊增强"><div><strong>Hsi 群聊增强</strong><small>AstrBot 控制台</small></div></div>
+      <nav id="navigation" aria-label="控制台导航"></nav>
+      <div id="connection" class="connection" role="status"><span class="status-dot"></span>正在连接</div>
+    </aside>
+    <main class="workspace">
+      <header class="toolbar">
+        <div class="search-area">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="搜索全部配置" aria-label="搜索全部配置" aria-controls="search-results" aria-expanded="false" autocomplete="off">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <div class="toolbar-actions">
+          <span id="save-status" class="save-status" role="status"></span>
+          <button id="save" class="button primary" type="button" disabled>保存并热生效</button>
+        </div>
+      </header>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="content" class="content" aria-busy="true"></div>
+      <div id="save-bar" class="save-bar" role="region" aria-label="未保存修改" hidden>
+        <span class="save-bar-dot" aria-hidden="true"></span>
+        <span id="save-bar-text" class="save-bar-text"></span>
+        <div class="actions">
+          <button id="discard" class="button small" type="button">放弃更改</button>
+          <button id="save-float" class="button primary small" type="button">保存并热生效</button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <noscript>请启用 JavaScript 后使用 Hsi 群聊增强控制台。</noscript>
+</body>
+</html>
